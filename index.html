@@ -6,6 +6,17 @@
 <title>Cubo em realidade aumentada</title>
 <style>
 html,body{overflow:hidden}
+#arjs-video, #ar-scene .a-canvas {
+  position:fixed !important;
+  top:50% !important;
+  left:50% !important;
+  width:var(--ar-width, 100vw) !important;
+  height:var(--ar-height, 100dvh) !important;
+  margin:0 !important;
+  transform:translate(-50%, -50%);
+}
+#arjs-video{z-index:0 !important;object-fit:fill}
+#ar-scene .a-canvas{z-index:1;pointer-events:none}
 body{margin:0;background:#111827;color:#f8fafc;font:1rem system-ui,sans-serif}
 main{position:fixed;z-index:5;top:1rem;left:1rem;right:1rem;max-width:28rem;background:#111827ed;padding:1rem;border-radius:.7rem}
 h1{font-size:1.3rem;margin:0}p{margin:.65rem 0}a{color:#a7f3d0}
@@ -53,10 +64,11 @@ start.addEventListener('click', async () => {
     return;
   }
   const scene = document.createElement('a-scene');
+  scene.id = 'ar-scene';
   scene.setAttribute('embedded','');
   scene.setAttribute('xr-mode-ui','enabled: false');
   scene.setAttribute('renderer','alpha: true; antialias: true');
-  scene.setAttribute('arjs','sourceType: webcam; videoTexture: true; debugUIEnabled: false');
+  scene.setAttribute('arjs','sourceType: webcam; debugUIEnabled: false');
   scene.innerHTML = '<a-marker preset="hiro" emitevents="true" smooth="true"><a-box position="0 0.2 0" width="0.4" height="0.4" depth="0.4" color="#34d399"></a-box></a-marker><a-entity camera></a-entity>';
   const marker = scene.querySelector('a-marker');
   const cube = scene.querySelector('a-box');
@@ -84,7 +96,20 @@ start.addEventListener('click', async () => {
   start.hidden = true;
   color.hidden = rotation.hidden = false;
   status.textContent = 'Autorize a câmera e aponte para o marcador Hiro.';
+  function fitCameraFrame() {
+    const video = document.getElementById('arjs-video');
+    if (!video?.videoWidth || !video.videoHeight) return;
+    const { clientWidth, clientHeight } = document.documentElement;
+    const scale = Math.max(clientWidth / video.videoWidth, clientHeight / video.videoHeight);
+    const root = document.documentElement.style;
+    root.setProperty('--ar-width', (video.videoWidth * scale) + 'px');
+    root.setProperty('--ar-height', (video.videoHeight * scale) + 'px');
+  }
+  document.addEventListener('loadedmetadata', fitCameraFrame, true);
+  window.addEventListener('resize', fitCameraFrame);
+  window.visualViewport?.addEventListener('resize', fitCameraFrame);
   document.body.append(scene);
+  fitCameraFrame();
 });
 </script>
 </body>
