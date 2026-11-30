@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cubo em realidade aumentada</title>
+<style>
+body{margin:0;background:#111827;color:#f8fafc;font:1rem system-ui,sans-serif}
+main{position:fixed;z-index:5;top:1rem;left:1rem;right:1rem;max-width:28rem;background:#111827ed;padding:1rem;border-radius:.7rem}
+h1{font-size:1.3rem;margin:0}p{margin:.65rem 0}a{color:#a7f3d0}
+button{background:#a7f3d0;color:#111827;border:0;border-radius:.4rem;padding:.65rem .8rem;font:inherit;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Cubo em realidade aumentada</h1>
+<p id="instructions">Imprima o <a href="https://raw.githubusercontent.com/AR-js-org/AR.js/master/data/images/hiro.png" target="_blank" rel="noopener">marcador Hiro</a> ou exiba-o em outra tela.</p>
+<p id="status" role="status">A câmera será solicitada ao iniciar.</p>
+<button id="start">Iniciar câmera</button>
+<button id="color" hidden disabled>Trocar cor</button>
+<button id="rotation" hidden disabled>Girar 45°</button>
+</main>
+<script>
+const status = document.querySelector('#status');
+const start = document.querySelector('#start');
+const color = document.querySelector('#color');
+const rotation = document.querySelector('#rotation');
+const palette = [['#34d399','verde'],['#60a5fa','azul'],['#fbbf24','amarelo']];
+function loadScript(src) {
+  return new Promise((resolve,reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = resolve;
+    script.onerror = reject;
+    document.head.append(script);
+  });
+}
+start.addEventListener('click', async () => {
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    status.textContent = 'Abra a página por HTTPS ou localhost para acessar a câmera.';
+    return;
+  }
+  start.disabled = true;
+  status.textContent = 'Carregando os componentes de RA…';
+  try {
+    await loadScript('https://aframe.io/releases/1.6.0/aframe.min.js');
+    await loadScript('https://raw.githack.com/AR-js-org/AR.js/3.4.7/aframe/build/aframe-ar.js');
+  } catch {
+    status.textContent = 'As bibliotecas não carregaram. Verifique a internet e tente novamente.';
+    start.disabled = false;
+    return;
+  }
+  const scene = document.createElement('a-scene');
+  scene.setAttribute('embedded','');
+  scene.setAttribute('vr-mode-ui','enabled: false');
+  scene.setAttribute('arjs','sourceType: webcam; debugUIEnabled: false');
+  scene.innerHTML = '<a-marker preset="hiro" emitevents="true" smooth="true"><a-box position="0 0.5 0" color="#34d399"></a-box></a-marker><a-entity camera></a-entity>';
+  const marker = scene.querySelector('a-marker');
+  const cube = scene.querySelector('a-box');
+  let colorIndex = 0;
+  let angle = 0;
+  function updateTracking(found) {
+    color.disabled = rotation.disabled = !found;
+    status.textContent = found ? 'Marcador detectado. Experimente os controles.' : 'Aponte a câmera para o marcador Hiro.';
+  }
+  marker.addEventListener('markerFound', () => updateTracking(true));
+  marker.addEventListener('markerLost', () => updateTracking(false));
+  color.addEventListener('click', () => {
+    colorIndex = (colorIndex + 1) % palette.length;
+    cube.setAttribute('color', palette[colorIndex][0]);
+    status.textContent = 'Cor do cubo: ' + palette[colorIndex][1] + '.';
+  });
+  rotation.addEventListener('click', () => {
+    angle = (angle + 45) % 360;
+    cube.setAttribute('rotation', '0 ' + angle + ' 0');
+    status.textContent = 'Rotação do cubo: ' + angle + '°.';
+  });
+  window.addEventListener('camera-error', () => {
+    status.textContent = 'Câmera indisponível. Confira as permissões e recarregue a página.';
+  });
+  start.hidden = true;
+  color.hidden = rotation.hidden = false;
+  status.textContent = 'Autorize a câmera e aponte para o marcador Hiro.';
+  document.body.append(scene);
+});
+</script>
+</body>
+</html>
